@@ -251,7 +251,7 @@ class Factorio(World):
         for ingredient in self.options.max_science_pack.get_allowed_packs():
             location = self.get_location(f"Automate {ingredient}")
 
-            if self.options.recipe_ingredients:
+            if self.options.recipe_ingredients == Options.RecipeIngredients.option_science_pack:
                 custom_recipe = self.custom_recipes[ingredient]
 
                 location.access_rule = lambda state, ingredient=ingredient, custom_recipe=custom_recipe: \
@@ -294,7 +294,11 @@ class Factorio(World):
         if self.options.silo != Silo.option_spawn:
             silo_recipe = self.get_recipe("rocket-silo")
             cargo_pad_recipe = self.get_recipe("cargo-landing-pad")
-        part_recipe = self.custom_recipes["rocket-part"]
+        if (self.options.recipe_ingredients == Options.RecipeIngredients.option_rocket or
+                self.options.recipe_ingredients == Options.RecipeIngredients.option_science_pack):
+            part_recipe = self.custom_recipes["rocket-part"]
+        else:
+            part_recipe = recipes["rocket-part"]
         satellite_recipe = self.get_recipe("satellite")
         victory_tech_names = get_rocket_requirements(
             silo_recipe, part_recipe,
@@ -524,20 +528,22 @@ class Factorio(World):
         valid_pool = sorted(science_pack_pools[self.options.max_science_pack.get_max_pack()]
                             & valid_ingredients)
         self.random.shuffle(valid_pool)
-        self.custom_recipes = {"rocket-part": Recipe("rocket-part", original_rocket_part.category,
+        self.custom_recipes = dict()
+        if (self.options.recipe_ingredients == Options.RecipeIngredients.option_rocket
+                or self.options.recipe_ingredients == Options.RecipeIngredients.option_science_pack):
+            self.custom_recipes["rocket-part"] = (Recipe("rocket-part", original_rocket_part.category,
                                                      {valid_pool[x]: 10 for x in range(3 + ingredients_offset)},
                                                      original_rocket_part.products,
-                                                     original_rocket_part.energy)}
-
-        if self.options.recipe_ingredients:
-            valid_pool = []
-            for pack in self.options.max_science_pack.get_ordered_science_packs():
-                valid_pool += sorted(science_pack_pools[pack])
-                self.random.shuffle(valid_pool)
-                if pack in recipes:  # skips over space science pack
-                    new_recipe = self.make_quick_recipe(recipes[pack], valid_pool, ingredients_offset=
-                                                        ingredients_offset.value)
-                    self.custom_recipes[pack] = new_recipe
+                                                     original_rocket_part.energy))
+            if self.options.recipe_ingredients == Options.RecipeIngredients.option_science_pack:
+                valid_pool = []
+                for pack in self.options.max_science_pack.get_ordered_science_packs():
+                    valid_pool += sorted(science_pack_pools[pack])
+                    self.random.shuffle(valid_pool)
+                    if pack in recipes:  # skips over space science pack
+                        new_recipe = self.make_quick_recipe(recipes[pack], valid_pool, ingredients_offset=
+                                                            ingredients_offset.value)
+                        self.custom_recipes[pack] = new_recipe
 
         if self.options.silo.value == Silo.option_randomize_recipe \
                 or self.options.satellite.value == Satellite.option_randomize_recipe:

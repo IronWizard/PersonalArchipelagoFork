@@ -234,10 +234,12 @@ class Progressive(Choice):
 
 
 class RecipeIngredients(Choice):
-    """Select if rocket, or rocket + science pack ingredients should be random."""
+    """Select if none, rocket, or rocket + science pack ingredients should be random."""
     display_name = "Random Recipe Ingredients Level"
-    option_rocket = 0
-    option_science_pack = 1
+    option_none = 0
+    option_rocket = 1
+    option_science_pack = 2
+    default = 1
 
 
 class RecipeIngredientsOffset(Range):
